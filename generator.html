@@ -1,0 +1,1981 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ASCII Portrait Data Generator</title>
+  <style>
+    :root {
+      --bg: #09090b;
+      --panel: #111115;
+      --panel-2: #17171d;
+      --border: #26262f;
+      --text: #ececf1;
+      --muted: #9393a3;
+      --accent: #e5edff;
+      --accent-bg: #262b38;
+      --eye-l: #ff5c72;
+      --eye-r: #38bdf8;
+      --face: #4ade80;
+      --hair: #60a5fa;
+      --danger: #f87171;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    .app {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 12px 18px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #e5edff;
+      box-shadow: 0 0 12px rgba(229, 237, 255, 0.7);
+      flex: none;
+    }
+
+    .brand h1 {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+    }
+
+    .brand span {
+      color: var(--muted);
+      font-size: 12px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: none;
+    }
+
+    button, .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.14s, border-color 0.14s, opacity 0.14s;
+      text-decoration: none;
+    }
+
+    button:hover, .btn:hover {
+      background: #202029;
+      border-color: #3a3a48;
+    }
+
+    button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: #e8eefc;
+      color: #0b0d12;
+      border-color: #e8eefc;
+      font-weight: 600;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: #ffffff;
+      border-color: #ffffff;
+    }
+
+    .btn-active {
+      background: var(--accent-bg);
+      border-color: #5b6d96;
+      color: #fff;
+    }
+
+    /* Main Workspace */
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr 1fr 300px;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .pane {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      border-right: 1px solid var(--border);
+    }
+
+    .pane-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 14px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      flex: none;
+    }
+
+    .pane-title {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+
+    .pane-tools {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pane-tools button {
+      padding: 4px 8px;
+      font-size: 11px;
+    }
+
+    .stage {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      background: #000;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .stage.checker {
+      background-image:
+        linear-gradient(45deg, #121216 25%, transparent 25%),
+        linear-gradient(-45deg, #121216 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #121216 75%),
+        linear-gradient(-45deg, transparent 75%, #121216 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+      background-color: #09090c;
+    }
+
+    .stage canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .drop-overlay {
+      position: absolute;
+      inset: 16px;
+      border: 2px dashed #394052;
+      border-radius: 12px;
+      background: rgba(9, 9, 12, 0.86);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      text-align: center;
+      padding: 24px;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .drop-overlay.drag-over {
+      border-color: #8ab4ff;
+      background: rgba(24, 34, 56, 0.9);
+    }
+
+    .drop-overlay.hidden {
+      display: none;
+    }
+
+    .drop-overlay h2 {
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .drop-overlay p {
+      color: var(--muted);
+      font-size: 12px;
+      max-width: 280px;
+    }
+
+    .legend {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 7px 14px;
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--muted);
+      flex-wrap: wrap;
+      flex: none;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .swatch {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    /* Controls Sidebar */
+    .sidebar {
+      background: var(--panel);
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .group {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      padding-bottom: 13px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .group:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .group-title {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+
+    .control {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .control-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+    }
+
+    .control-val {
+      font-family: "SF Mono", Consolas, monospace;
+      font-size: 11px;
+      color: var(--accent);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: #cbd5f5;
+      cursor: pointer;
+    }
+
+    select {
+      width: 100%;
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 12px;
+      outline: none;
+    }
+
+    select:focus {
+      border-color: #5b6d96;
+    }
+
+    label.check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      font-size: 12px;
+      user-select: none;
+    }
+
+    label.check input {
+      accent-color: #cbd5f5;
+      width: 14px;
+      height: 14px;
+      cursor: pointer;
+    }
+
+    .stats {
+      font-family: "SF Mono", Consolas, monospace;
+      font-size: 11px;
+      color: var(--muted);
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 9px 10px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px 10px;
+    }
+
+    .stats b {
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    .hint {
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: #1b2230;
+      border: 1px solid #3f527a;
+      color: #eef3ff;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 12px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s, transform 0.18s;
+      z-index: 20;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    #fileInput { display: none; }
+
+    @media (max-width: 1080px) {
+      .app { height: auto; min-height: 100vh; overflow: auto; }
+      .workspace { grid-template-columns: 1fr; overflow: visible; }
+      .pane { border-right: none; border-bottom: 1px solid var(--border); }
+      .stage { height: 420px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <div class="brand-dot"></div>
+        <h1>ASCII Portrait Generator</h1>
+        <span id="statusText">Drop any image to generate portrait-data.js offline</span>
+      </div>
+      <div class="header-actions">
+        <input id="fileInput" type="file" accept="image/*">
+        <button id="btnUpload" type="button">Choose Image</button>
+        <button id="btnLoadSource" type="button" title="Loads ./source.png when running on Live Server">Load source.png</button>
+        <a class="btn" href="index.html">Open Wallpaper</a>
+        <button id="btnDownload" type="button" class="btn-primary" disabled>Download portrait-data.js</button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <!-- LEFT: Interactive Landmark Editor -->
+      <section class="pane">
+        <div class="pane-header">
+          <span class="pane-title">1. Image &amp; Landmarks</span>
+          <div class="pane-tools">
+            <button id="btnAutoPlace" type="button" disabled>Auto-Place</button>
+            <button id="btnToggleMask" type="button" class="btn-active">Region Mask</button>
+          </div>
+        </div>
+        <div class="stage checker" id="editorStage">
+          <canvas id="editorCanvas"></canvas>
+          <div class="drop-overlay" id="dropOverlay">
+            <h2>Drop your photo here</h2>
+            <p>Supports transparent PNG cutouts or solid-background photos. Runs 100% locally in your browser — no Python or Node required.</p>
+            <button id="btnOverlayUpload" type="button" class="btn-primary">Choose Image File</button>
+          </div>
+        </div>
+        <div class="legend">
+          <span class="legend-item"><span class="swatch" style="background:var(--eye-l)"></span>Left Eye</span>
+          <span class="legend-item"><span class="swatch" style="background:var(--eye-r)"></span>Right Eye</span>
+          <span class="legend-item"><span class="swatch" style="background:var(--face)"></span>Face Oval</span>
+          <span class="legend-item"><span class="swatch" style="background:var(--hair)"></span>Hairline</span>
+          <span style="margin-left:auto">Drag shapes to move · drag dots to resize</span>
+        </div>
+      </section>
+
+      <!-- CENTER: Live ASCII Preview -->
+      <section class="pane">
+        <div class="pane-header">
+          <span class="pane-title">2. Live ASCII Preview</span>
+          <div class="pane-tools">
+            <button id="btnToggleAnim" type="button" class="btn-active" title="Play live hair breeze, blinking, breathing & cursor ripples">Animate</button>
+            <button id="btnReplay" type="button" title="Replay falling rain materialization & zoom intro">Replay Intro</button>
+            <button id="btnModeFull" type="button" class="btn-active">Full</button>
+            <button id="btnModeZoom" type="button">Face Zoom</button>
+            <button id="btnToggleBlink" type="button">Test Blink</button>
+          </div>
+        </div>
+        <div class="stage" id="previewStage">
+          <canvas id="previewCanvas"></canvas>
+        </div>
+        <div class="legend">
+          <span id="previewMeta">Waiting for image...</span>
+          <span id="animPhase" style="margin-left:auto;color:var(--accent)"></span>
+        </div>
+      </section>
+
+      <!-- RIGHT: Controls -->
+      <aside class="sidebar">
+        <div class="group">
+          <div class="group-title">Grid &amp; Background</div>
+
+          <div class="control">
+            <div class="control-row"><span>Resolution (Columns)</span><span class="control-val" id="valCols">320</span></div>
+            <input id="optCols" type="range" min="160" max="380" step="10" value="320">
+          </div>
+
+          <div class="control">
+            <div class="control-row"><span>Background Removal</span></div>
+            <select id="optBgMode">
+              <option value="auto">Auto (Transparent PNG / Dark BG)</option>
+              <option value="alpha">Transparency Only (PNG Cutout)</option>
+              <option value="dark">Remove Dark Background</option>
+              <option value="light">Remove White / Light Background</option>
+              <option value="none">Keep Full Image</option>
+            </select>
+          </div>
+
+          <div class="control" id="bgThreshWrap">
+            <div class="control-row"><span>BG Threshold</span><span class="control-val" id="valBgThresh">48</span></div>
+            <input id="optBgThresh" type="range" min="5" max="95" step="1" value="48">
+          </div>
+        </div>
+
+        <div class="group">
+          <div class="group-title">Tone &amp; Detail</div>
+
+          <div class="control">
+            <div class="control-row"><span>Brightness</span><span class="control-val" id="valBright">0</span></div>
+            <input id="optBright" type="range" min="-45" max="45" step="1" value="0">
+          </div>
+
+          <div class="control">
+            <div class="control-row"><span>Contrast</span><span class="control-val" id="valContrast">1.00</span></div>
+            <input id="optContrast" type="range" min="0.55" max="1.80" step="0.05" value="1.00">
+          </div>
+
+          <div class="control">
+            <div class="control-row"><span>Sharpness / Detail</span><span class="control-val" id="valSharp">1.10</span></div>
+            <input id="optSharp" type="range" min="0" max="2.0" step="0.05" value="1.10">
+          </div>
+
+          <div class="control">
+            <div class="control-row"><span>Hair Lift (Dark Hair Visibility)</span><span class="control-val" id="valHairLift">1.00</span></div>
+            <input id="optHairLift" type="range" min="0.3" max="1.6" step="0.05" value="1.00">
+          </div>
+        </div>
+
+        <div class="group">
+          <div class="group-title">Animation Regions</div>
+
+          <label class="check">
+            <input id="optEnableBlink" type="checkbox" checked>
+            Enable eye blinking &amp; gaze tracking
+          </label>
+
+          <div class="control">
+            <div class="control-row"><span>Hair Motion Style</span></div>
+            <select id="optHairStyle">
+              <option value="short">Short Hair (gentle ripple)</option>
+              <option value="long">Long Hair (flowing cascade)</option>
+              <option value="off">Off (static with head)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="group">
+          <div class="group-title">Export Summary</div>
+          <div class="stats">
+            <span>Grid: <b id="stGrid">—</b></span>
+            <span>Cells: <b id="stCells">—</b></span>
+            <span>Hair: <b id="stHair">—</b></span>
+            <span>Face: <b id="stFace">—</b></span>
+            <span>Eye L/R: <b id="stEyes">—</b></span>
+            <span>Est. Size: <b id="stSize">—</b></span>
+          </div>
+          <button id="btnReset" type="button">Reset Sliders</button>
+          <p class="hint">
+            After clicking <b>Download portrait-data.js</b>, replace the existing <code>portrait-data.js</code> in this folder and refresh <code>index.html</code>. You do not need to edit <code>wallpaper.js</code>.
+          </p>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // Strictly monotonic ink-density-sorted ramp measured in Consolas (length 25)
+      const RAMP = ' .-:~;*=+?7zxuoe469#80%&@';
+      const R_HAIR  = 1;
+      const R_FACE  = 2;
+      const R_EYE_L = 3;
+      const R_EYE_R = 4;
+      const R_BODY  = 7;
+      const BAYER = [
+        [ 0/16 - 0.5,  8/16 - 0.5,  2/16 - 0.5, 10/16 - 0.5],
+        [12/16 - 0.5,  4/16 - 0.5, 14/16 - 0.5,  6/16 - 0.5],
+        [ 3/16 - 0.5, 11/16 - 0.5,  1/16 - 0.5,  9/16 - 0.5],
+        [15/16 - 0.5,  7/16 - 0.5, 13/16 - 0.5,  5/16 - 0.5],
+      ];
+      const lumToRampIdx = (lum) => clamp(Math.round(1 + clamp((lum - 26) / 218, 0, 1) * (RAMP.length - 2)), 1, RAMP.length - 1);
+
+      // Build monochrome cool-silver palette identical to wallpaper.js
+      const BUCKETS = 16;
+      const PALETTE = new Array(BUCKETS);
+      for (let i = 0; i < BUCKETS; i++) {
+        const t = i / (BUCKETS - 1);
+        const v = Math.round(32 + t * 223);
+        const r = Math.min(255, Math.round(v * (0.97 + 0.03 * t)));
+        const g = Math.min(255, Math.round(v * (0.985 + 0.015 * t)));
+        const b = Math.min(255, Math.round(v + (t > 0.65 ? (t - 0.65) * 10 : 0)));
+        PALETTE[i] = `rgb(${r},${g},${b})`;
+      }
+
+      const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+      const smoothstep = (e0, e1, x) => {
+        const t = clamp((x - e0) / (e1 - e0), 0, 1);
+        return t * t * (3 - 2 * t);
+      };
+
+      // DOM elements
+      const el = (id) => document.getElementById(id);
+      const fileInput     = el('fileInput');
+      const editorStage   = el('editorStage');
+      const editorCanvas  = el('editorCanvas');
+      const editorCtx     = editorCanvas.getContext('2d');
+      const previewCanvas = el('previewCanvas');
+      const previewCtx    = previewCanvas.getContext('2d', { alpha: false });
+      const dropOverlay   = el('dropOverlay');
+      const statusText    = el('statusText');
+      const previewMeta   = el('previewMeta');
+      const toastEl       = el('toast');
+
+      const btnUpload      = el('btnUpload');
+      const btnOverlayUp   = el('btnOverlayUpload');
+      const btnLoadSource  = el('btnLoadSource');
+      const btnDownload    = el('btnDownload');
+      const btnAutoPlace   = el('btnAutoPlace');
+      const btnToggleMask  = el('btnToggleMask');
+      const btnToggleAnim  = el('btnToggleAnim');
+      const btnReplay      = el('btnReplay');
+      const btnModeFull    = el('btnModeFull');
+      const btnModeZoom    = el('btnModeZoom');
+      const btnToggleBlink = el('btnToggleBlink');
+      const btnReset       = el('btnReset');
+      const animPhaseEl    = el('animPhase');
+
+      const optCols        = el('optCols');
+      const optBgMode      = el('optBgMode');
+      const optBgThresh    = el('optBgThresh');
+      const optBright      = el('optBright');
+      const optContrast    = el('optContrast');
+      const optSharp       = el('optSharp');
+      const optHairLift    = el('optHairLift');
+      const optEnableBlink = el('optEnableBlink');
+      const optHairStyle   = el('optHairStyle');
+
+      // Application state
+      let loadedImg = null;
+      let loadedName = '';
+      let imgHasAlpha = false;
+      let showMask = true;
+      let animatePreview = true;
+      let previewMode = 'full'; // 'full' | 'zoom'
+      let testBlink = false;
+      let lastData = null;
+      let lastRegionGrid = null;
+      let lastGridCols = 0;
+      let lastGridRows = 0;
+      let scheduled = false;
+
+      // Live preview animation state (mirrors wallpaper.js)
+      const FALL_GLYPHS = ['.', ':', ',', ';', '-', '~', '+', '*', '!', '?'];
+      const hash01 = (n) => {
+        const s = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
+        return s - Math.floor(s);
+      };
+      const smootherstep = (e0, e1, x) => {
+        const t = clamp((x - e0) / (e1 - e0), 0, 1);
+        return t * t * t * (t * (t * 6 - 15) + 10);
+      };
+      let animStartTime = performance.now();
+      let animLastTime = animStartTime;
+      let animElapsedOffset = 6.0; // start at live revealed state; Replay resets to 0.0
+      let animRafId = null;
+      let pCellsMeta = null; // per-cell seeds & intro timings
+      const pCursor = { sx: -9999, sy: -9999, active: false, idleTime: 10 };
+      const pEye = {
+        blink: 0, state: 'idle', timer: 0, nextIn: 2.2,
+        gazeX: 0, gazeY: 0,
+      };
+      const glowCanvas = document.createElement('canvas');
+      const glowCtx = glowCanvas.getContext('2d', { alpha: true });
+
+      // Normalized landmarks [0..1]
+      const lm = {
+        face: { cx: 0.56, cy: 0.41, rx: 0.08, ry: 0.14 },
+        hairlineY: 0.275, // forehead top y at face center
+        eyeL: { cx: 0.53, cy: 0.382, rx: 0.0185, ry: 0.013 },
+        eyeR: { cx: 0.595, cy: 0.380, rx: 0.0175, ry: 0.013 },
+      };
+
+      // Editor viewport transform (image -> canvas pixels)
+      let edView = { x: 0, y: 0, w: 0, h: 0 };
+
+      // Offscreen reusable sampling canvas
+      const sampleCanvas = document.createElement('canvas');
+      const sampleCtx = sampleCanvas.getContext('2d', { willReadFrequently: true });
+
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2600);
+      }
+
+      function updateControlLabels() {
+        el('valCols').textContent = optCols.value;
+        el('valBgThresh').textContent = optBgThresh.value;
+        el('valBright').textContent = (Number(optBright.value) >= 0 ? '+' : '') + optBright.value;
+        el('valContrast').textContent = Number(optContrast.value).toFixed(2);
+        el('valSharp').textContent = Number(optSharp.value).toFixed(2);
+        el('valHairLift').textContent = Number(optHairLift.value).toFixed(2);
+        el('bgThreshWrap').style.display = optBgMode.value === 'none' ? 'none' : '';
+      }
+
+      function scheduleRebuild() {
+        if (scheduled) return;
+        scheduled = true;
+        requestAnimationFrame(() => {
+          scheduled = false;
+          if (!loadedImg) {
+            drawEditor();
+            return;
+          }
+          rebuildPortraitData();
+          drawEditor();
+          drawPreview();
+        });
+      }
+
+      // Compute hairline y(nx) curve anchored to face oval width
+      function getHairlineY(nx) {
+        const hw = Math.max(0.03, lm.face.rx);
+        const dx = (nx - lm.face.cx) / hw;
+        const drop = Math.max(0.02, (lm.face.cy - lm.hairlineY) * 0.48);
+        return lm.hairlineY + drop * dx * dx;
+      }
+
+      // Detect whether image has meaningful transparency
+      function detectTransparency(img) {
+        const tw = 96;
+        const th = Math.max(1, Math.round(tw * (img.naturalHeight / img.naturalWidth)));
+        sampleCanvas.width = tw;
+        sampleCanvas.height = th;
+        sampleCtx.clearRect(0, 0, tw, th);
+        sampleCtx.drawImage(img, 0, 0, tw, th);
+        const d = sampleCtx.getImageData(0, 0, tw, th).data;
+        let transparentCount = 0;
+        const total = tw * th;
+        for (let i = 3; i < d.length; i += 4) {
+          if (d[i] < 180) transparentCount++;
+        }
+        return transparentCount > total * 0.04;
+      }
+
+      // Check whether pixel is foreground under chosen background mode
+      function isForeground(r, g, b, a, mode, thresh) {
+        if (mode === 'none') return true;
+        const aNorm = a / 255;
+        if (mode === 'alpha') {
+          return aNorm >= thresh / 100;
+        }
+        if (mode === 'auto') {
+          if (imgHasAlpha) return aNorm >= thresh / 100;
+          // Opaque image: keep pixels unless very dark near threshold
+          const l = 0.299 * r + 0.587 * g + 0.114 * b;
+          return aNorm >= 0.45 && l > Math.round(thresh * 0.45);
+        }
+        if (mode === 'dark') {
+          const l = 0.299 * r + 0.587 * g + 0.114 * b;
+          return aNorm >= 0.45 && l > Math.round(thresh * 1.4);
+        }
+        if (mode === 'light') {
+          const l = 0.299 * r + 0.587 * g + 0.114 * b;
+          const sat = Math.max(r, g, b) - Math.min(r, g, b);
+          return aNorm >= 0.45 && !(l > 255 - thresh * 1.2 && sat < 28);
+        }
+        return true;
+      }
+
+      // Smartly estimate head / face / eye landmarks from silhouette
+      function autoPlaceLandmarks() {
+        if (!loadedImg) return;
+        const tw = 120;
+        const th = Math.max(1, Math.round(tw * (loadedImg.naturalHeight / loadedImg.naturalWidth)));
+        sampleCanvas.width = tw;
+        sampleCanvas.height = th;
+        sampleCtx.clearRect(0, 0, tw, th);
+        sampleCtx.drawImage(loadedImg, 0, 0, tw, th);
+        const px = sampleCtx.getImageData(0, 0, tw, th).data;
+        const mode = optBgMode.value;
+        const thresh = Number(optBgThresh.value);
+
+        let minY = th, maxY = 0;
+        let minX = tw, maxX = 0;
+        const rowBounds = new Array(th);
+
+        for (let y = 0; y < th; y++) {
+          let lx = tw, rx = -1;
+          for (let x = 0; x < tw; x++) {
+            const idx = (y * tw + x) * 4;
+            if (isForeground(px[idx], px[idx + 1], px[idx + 2], px[idx + 3], mode, thresh)) {
+              if (x < lx) lx = x;
+              if (x > rx) rx = x;
+            }
+          }
+          if (rx >= lx) {
+            rowBounds[y] = { lx, rx, w: rx - lx + 1 };
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+            if (lx < minX) minX = lx;
+            if (rx > maxX) maxX = rx;
+          }
+        }
+
+        if (maxY <= minY) return;
+
+        // Head typically sits near the top 15%–42% of the subject silhouette
+        const subjH = maxY - minY + 1;
+        let sumCX = 0, sumW = 0, cnt = 0;
+        const headStart = Math.round(minY + subjH * 0.08);
+        const headEnd = Math.round(minY + subjH * 0.34);
+        for (let y = headStart; y <= headEnd && y < th; y++) {
+          const rb = rowBounds[y];
+          if (!rb) continue;
+          sumCX += (rb.lx + rb.rx) * 0.5;
+          sumW += rb.w;
+          cnt++;
+        }
+        const hcx = cnt > 0 ? (sumCX / cnt) / tw : (minX + maxX) * 0.5 / tw;
+        const hw = cnt > 0 ? (sumW / cnt) / tw : (maxX - minX) * 0.28 / tw;
+        const topY = minY / th;
+        const faceH = clamp((subjH / th) * 0.165, 0.09, 0.22);
+        const faceW = clamp(hw * 0.44, 0.055, 0.15);
+
+        lm.face.cx = clamp(hcx, 0.15, 0.85);
+        lm.face.cy = clamp(topY + faceH * 1.48, 0.18, 0.72);
+        lm.face.rx = faceW;
+        lm.face.ry = faceH;
+        lm.hairlineY = clamp(lm.face.cy - lm.face.ry * 0.98, 0.04, lm.face.cy - 0.04);
+
+        const eyeY = lm.face.cy - lm.face.ry * 0.12;
+        const eyeSep = lm.face.rx * 0.41;
+        lm.eyeL.cx = lm.face.cx - eyeSep;
+        lm.eyeL.cy = eyeY;
+        lm.eyeL.rx = clamp(lm.face.rx * 0.23, 0.012, 0.045);
+        lm.eyeL.ry = clamp(lm.face.ry * 0.095, 0.008, 0.025);
+
+        lm.eyeR.cx = lm.face.cx + eyeSep;
+        lm.eyeR.cy = eyeY;
+        lm.eyeR.rx = lm.eyeL.rx;
+        lm.eyeR.ry = lm.eyeL.ry;
+      }
+
+      // Generate window.PORTRAIT_DATA object matching wallpaper.js schema
+      function rebuildPortraitData() {
+        const origW = loadedImg.naturalWidth;
+        const origH = loadedImg.naturalHeight;
+        const srcW = 680;
+        const srcH = Math.round(srcW * (origH / origW));
+
+        const cols = Number(optCols.value);
+        const cellW = srcW / cols;
+        const idealCellH = cellW / 0.632; // matches Consolas monospace advance ratio
+        const rows = Math.max(40, Math.round(srcH / idealCellH));
+
+        // 2x supersampled downsample for crisp anti-aliasing
+        const ssScale = 2;
+        const ssW = cols * ssScale;
+        const ssH = rows * ssScale;
+        sampleCanvas.width = ssW;
+        sampleCanvas.height = ssH;
+        sampleCtx.clearRect(0, 0, ssW, ssH);
+        sampleCtx.imageSmoothingEnabled = true;
+        sampleCtx.imageSmoothingQuality = 'high';
+        sampleCtx.drawImage(loadedImg, 0, 0, ssW, ssH);
+        const rawPx = sampleCtx.getImageData(0, 0, ssW, ssH).data;
+
+        const total = cols * rows;
+        const rArr = new Float32Array(total);
+        const gArr = new Float32Array(total);
+        const bArr = new Float32Array(total);
+        const aArr = new Float32Array(total);
+        const lumRaw = new Float32Array(total);
+        const fgMask = new Uint8Array(total);
+
+        const bgMode = optBgMode.value;
+        const bgThresh = Number(optBgThresh.value);
+
+        let minCol = cols, maxCol = -1, minRow = rows, maxRow = -1;
+
+        for (let row = 0; row < rows; row++) {
+          for (let col = 0; col < cols; col++) {
+            let sr = 0, sg = 0, sb = 0, sa = 0, wsum = 0;
+            for (let dy = 0; dy < ssScale; dy++) {
+              const py = row * ssScale + dy;
+              for (let dx = 0; dx < ssScale; dx++) {
+                const px = col * ssScale + dx;
+                const o = (py * ssW + px) * 4;
+                const pa = rawPx[o + 3] / 255;
+                sa += pa;
+                if (pa > 0.01) {
+                  sr += rawPx[o] * pa;
+                  sg += rawPx[o + 1] * pa;
+                  sb += rawPx[o + 2] * pa;
+                  wsum += pa;
+                }
+              }
+            }
+            const i = row * cols + col;
+            const n = ssScale * ssScale;
+            const a = (sa / n) * 255;
+            aArr[i] = a / 255;
+            const r = wsum > 0.001 ? sr / wsum : 0;
+            const g = wsum > 0.001 ? sg / wsum : 0;
+            const b = wsum > 0.001 ? sb / wsum : 0;
+            rArr[i] = r;
+            gArr[i] = g;
+            bArr[i] = b;
+            lumRaw[i] = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+
+            if (isForeground(r, g, b, a, bgMode, bgThresh)) {
+              fgMask[i] = 1;
+              if (col < minCol) minCol = col;
+              if (col > maxCol) maxCol = col;
+              if (row < minRow) minRow = row;
+              if (row > maxRow) maxRow = row;
+            }
+          }
+        }
+
+        if (maxCol < minCol) {
+          minCol = 0; maxCol = cols - 1; minRow = 0; maxRow = rows - 1;
+        }
+
+        // Region segmentation driven by the draggable landmarks + color hint for hairline
+        const region = new Uint8Array(total);
+        const enableBlink = optEnableBlink.checked;
+        const hairStyle = optHairStyle.value;
+        const hairActive = hairStyle !== 'off';
+
+        const hairBottomY = hairStyle === 'long'
+          ? clamp(lm.face.cy + lm.face.ry * 2.2, 0, 1)
+          : clamp(lm.face.cy + lm.face.ry * 0.12, 0, 1);
+
+        for (let row = 0; row < rows; row++) {
+          const ny = (row + 0.5) / rows;
+          for (let col = 0; col < cols; col++) {
+            const i = row * cols + col;
+            if (!fgMask[i]) continue;
+            const nx = (col + 0.5) / cols;
+            const r = rArr[i], g = gArr[i], b = bArr[i], l = lumRaw[i];
+
+            const isSkinColor = (r - b) > 18 && r > g && g >= b - 6 && l > 58;
+
+            // Eyes (only tagged as R_EYE_L/R when blinking enabled)
+            if (enableBlink) {
+              const dEL = ((nx - lm.eyeL.cx) / lm.eyeL.rx) ** 2 + ((ny - lm.eyeL.cy) / lm.eyeL.ry) ** 2;
+              if (dEL <= 1.0) { region[i] = R_EYE_L; continue; }
+              const dER = ((nx - lm.eyeR.cx) / lm.eyeR.rx) ** 2 + ((ny - lm.eyeR.cy) / lm.eyeR.ry) ** 2;
+              if (dER <= 1.0) { region[i] = R_EYE_R; continue; }
+            }
+
+            const hl = getHairlineY(nx);
+            const faceDx = (nx - lm.face.cx) / lm.face.rx;
+            const faceDy = (ny - lm.face.cy) / lm.face.ry;
+            const faceD = faceDx * faceDx + faceDy * faceDy;
+
+            if (hairActive) {
+              const inHeadTop = ny < lm.face.cy - lm.face.ry * 0.15 && Math.abs(nx - lm.face.cx) <= lm.face.rx * 1.65;
+              const inSideArea = ny >= lm.hairlineY && ny <= hairBottomY &&
+                Math.abs(nx - lm.face.cx) >= lm.face.rx * 0.85 &&
+                Math.abs(nx - lm.face.cx) <= lm.face.rx * (hairStyle === 'long' ? 2.15 : 1.55) &&
+                (!isSkinColor || l < 88);
+
+              if ((inHeadTop && (ny < hl || (!isSkinColor && l < 118 && ny < lm.face.cy - lm.face.ry * 0.45))) || inSideArea) {
+                region[i] = R_HAIR;
+                continue;
+              }
+            }
+
+            // Face oval + generous ear allowance
+            const inEar = Math.abs(ny - lm.face.cy) <= lm.face.ry * 0.40 &&
+              Math.abs(nx - lm.face.cx) <= lm.face.rx * 1.25 &&
+              Math.abs(nx - lm.face.cx) >= lm.face.rx * 0.82 && isSkinColor;
+            if ((faceD <= 1.08 && ny >= hl - 0.01) || inEar) {
+              region[i] = R_FACE;
+              continue;
+            }
+
+            if (hairActive && ny < hl + 0.04 && Math.abs(nx - lm.face.cx) <= lm.face.rx * 1.55) {
+              region[i] = R_HAIR;
+              continue;
+            }
+
+            region[i] = R_BODY;
+          }
+        }
+
+        // Detect outer hair edge cells (for stray drifting particles)
+        const isHairEdge = new Uint8Array(total);
+        for (let row = 1; row < rows - 1; row++) {
+          for (let col = 1; col < cols - 1; col++) {
+            const i = row * cols + col;
+            if (region[i] !== R_HAIR) continue;
+            if (!fgMask[i - cols] || !fgMask[i + cols] || !fgMask[i - 1] || !fgMask[i + 1]) {
+              isHairEdge[i] = 1;
+            }
+          }
+        }
+
+        // Weighted local blur (radius 2) for clean unsharp detail boost without halo specks
+        const blur = new Float32Array(total);
+        for (let row = 0; row < rows; row++) {
+          for (let col = 0; col < cols; col++) {
+            const i = row * cols + col;
+            if (!fgMask[i]) continue;
+            let sum = 0, wsum = 0;
+            for (let dy = -2; dy <= 2; dy++) {
+              const ry = row + dy;
+              if (ry < 0 || ry >= rows) continue;
+              for (let dx = -2; dx <= 2; dx++) {
+                const rx = col + dx;
+                if (rx < 0 || rx >= cols) continue;
+                const ri = ry * cols + rx;
+                if (!fgMask[ri]) continue;
+                const w = Math.exp(-(dx * dx + dy * dy) / 3.0);
+                sum += lumRaw[ri] * w;
+                wsum += w;
+              }
+            }
+            blur[i] = wsum > 0 ? sum / wsum : lumRaw[i];
+          }
+        }
+
+        // Tone mapping sliders
+        const brightOff = Number(optBright.value);
+        const contrastMul = Number(optContrast.value);
+        const sharpMul = Number(optSharp.value);
+        const hairLiftMul = Number(optHairLift.value);
+
+        const cells = [];
+        let cHair = 0, cFace = 0, cEL = 0, cER = 0, cBody = 0;
+
+        for (let row = 0; row < rows; row++) {
+          const ny = (row + 0.5) / rows;
+          for (let col = 0; col < cols; col++) {
+            const i = row * cols + col;
+            const reg = region[i];
+            if (reg === 0) continue;
+            const nx = (col + 0.5) / cols;
+            const raw = lumRaw[i];
+            const hp = raw - blur[i];
+            const edgeAtten = (imgHasAlpha && aArr[i] < 0.85) ? 0.30 : 1.0;
+            const hpClamped = clamp(hp, -45, 45);
+            const sharpGain = Math.abs(hp) > 4.0 ? 1.0 : 0.45;
+            const detail = hpClamped * sharpGain * edgeAtten * sharpMul;
+
+            let lum;
+            if (reg === R_HAIR) {
+              const norm = clamp((raw - 6) / 145, 0, 1);
+              lum = (38 * hairLiftMul) + Math.pow(norm, 0.85) * (128 * (0.65 + 0.35 * hairLiftMul)) + detail * 1.10;
+              lum = clamp(lum, 30, 198);
+            } else if (reg === R_EYE_L || reg === R_EYE_R) {
+              const norm = clamp((raw - 6) / 215, 0, 1);
+              lum = clamp(24 + Math.pow(norm, 0.90) * 218 + detail * 1.20, 20, 248);
+            } else if (reg === R_FACE) {
+              // Filmic 3D tone curve preserving cheek hollows, nose bridge & lip shading
+              const norm = clamp((raw - 16) / 218, 0, 1);
+              lum = clamp(32 + Math.pow(norm, 0.94) * 204 + detail * 1.00, 26, 242);
+            } else {
+              const norm = clamp((raw - 12) / 206, 0, 1);
+              lum = clamp(34 + Math.pow(norm, 0.92) * 182 + detail * 1.00, 26, 224);
+            }
+
+            // Apply user brightness & contrast around midtone (128)
+            lum = (lum - 128) * contrastMul + 128 + brightOff;
+            if (imgHasAlpha && aArr[i] < 0.72) lum *= 0.82;
+            const lumInt = Math.round(clamp(lum, 24, 250));
+
+            // Map luminance smoothly across the 25-step ink-density-sorted ramp with subtle Bayer micro-dither
+            const idxFloat = 1 + clamp((lumInt - 26) / 218, 0, 1) * (RAMP.length - 2);
+            const dither = BAYER[row & 3][col & 3] * 0.65;
+            let charIdx = Math.round(clamp(idxFloat + dither, 1, RAMP.length - 1));
+            if (lumInt < 32) charIdx = 1;
+
+            // Animation metadata
+            let hw = 0;
+            const hs = (col + Math.floor(row / 4)) % 13;
+            let hz = 0;
+            let uOrEdge = 0;
+            let vInt = 0;
+
+            if (reg === R_HAIR) {
+              const topFactor = smoothstep(lm.hairlineY + 0.05, Math.max(0.02, lm.hairlineY - 0.09), ny);
+              const sideDist = Math.abs(nx - lm.face.cx);
+              const sideFactor = smoothstep(lm.face.rx * 0.7, lm.face.rx * 1.4, sideDist);
+              if (hairStyle === 'long') {
+                const lenFactor = smoothstep(lm.hairlineY, Math.min(1, hairBottomY), ny);
+                hw = Math.round(12 + 88 * clamp(Math.max(lenFactor * 0.9, sideFactor * 0.75), 0, 1));
+              } else {
+                hw = Math.round(6 + 34 * clamp(Math.max(topFactor * 0.9, sideFactor * 0.85), 0, 1));
+              }
+              if (nx < lm.face.cx - lm.face.rx * 0.75 && ny > lm.hairlineY - 0.03) hz = 1;
+              else if (nx > lm.face.cx + lm.face.rx * 0.75 && ny > lm.hairlineY - 0.03) hz = 2;
+              else hz = 0;
+              if (isHairEdge[i]) uOrEdge = 1;
+              cHair++;
+            } else if (reg === R_EYE_L) {
+              uOrEdge = Math.round(clamp((nx - lm.eyeL.cx) / lm.eyeL.rx, -1, 1) * 100);
+              vInt    = Math.round(clamp((ny - lm.eyeL.cy) / lm.eyeL.ry, -1, 1) * 100);
+              cEL++;
+            } else if (reg === R_EYE_R) {
+              uOrEdge = Math.round(clamp((nx - lm.eyeR.cx) / lm.eyeR.rx, -1, 1) * 100);
+              vInt    = Math.round(clamp((ny - lm.eyeR.cy) / lm.eyeR.ry, -1, 1) * 100);
+              cER++;
+            } else if (reg === R_FACE) {
+              cFace++;
+            } else {
+              cBody++;
+            }
+
+            cells.push([col, row, charIdx, lumInt, reg, hw, hs, hz, uOrEdge, vInt]);
+          }
+        }
+
+        const data = {
+          cols,
+          rows,
+          srcW,
+          srcH,
+          ramp: RAMP,
+          bounds: {
+            minX: round5(minCol / cols),
+            maxX: round5((maxCol + 1) / cols),
+            minY: round5(minRow / rows),
+            maxY: round5((maxRow + 1) / rows),
+          },
+          faceCenter: [round5(lm.face.cx), round5(lm.face.cy)],
+          eyes: {
+            left:  { cx: round5(lm.eyeL.cx), cy: round5(lm.eyeL.cy), rx: round5(lm.eyeL.rx), ry: round5(lm.eyeL.ry) },
+            right: { cx: round5(lm.eyeR.cx), cy: round5(lm.eyeR.cy), rx: round5(lm.eyeR.rx), ry: round5(lm.eyeR.ry) },
+          },
+          cells,
+        };
+
+        lastData = data;
+        lastRegionGrid = region;
+        lastGridCols = cols;
+        lastGridRows = rows;
+
+        // Precompute deterministic animation seeds & Phase 1 falling schedule for live preview
+        const nCells = cells.length;
+        const sA = new Float32Array(nCells);
+        const sB = new Float32Array(nCells);
+        const sC = new Float32Array(nCells);
+        const spT = new Float32Array(nCells);
+        const lkT = new Float32Array(nCells);
+        const fY = new Float32Array(nCells);
+        const fX = new Float32Array(nCells);
+        for (let i = 0; i < nCells; i++) {
+          const c = cells[i];
+          const col = c[0], row = c[1];
+          const r1 = hash01(i * 1.13 + row * 7.3 + col * 3.1);
+          const r2 = hash01(i * 2.71 + col * 11.9 + row * 1.7);
+          const r3 = hash01(i * 4.37 + row * 5.9 + col * 13.3);
+          sA[i] = r1; sB[i] = r2; sC[i] = r3;
+          const rowFrac = row / Math.max(1, rows - 1);
+          const colWave = Math.sin(col * 0.075 + row * 0.04) * 0.14 + (r1 - 0.5) * 0.24;
+          const targetT = 0.58 + rowFrac * 4.05 + colWave;
+          const fallDur = 0.58 + r2 * 0.68;
+          lkT[i] = clamp(targetT, 0.35, 4.94);
+          spT[i] = Math.max(0.02, lkT[i] - fallDur);
+          fY[i] = -(115 + r3 * 225 + (1 - rowFrac) * 55);
+          fX[i] = (r1 - 0.5) * 56;
+        }
+        pCellsMeta = { sA, sB, sC, spT, lkT, fY, fX };
+
+        // Update stats
+        const jsonLen = JSON.stringify(data).length;
+        el('stGrid').textContent = `${cols}×${rows}`;
+        el('stCells').textContent = cells.length.toLocaleString();
+        el('stHair').textContent = cHair.toLocaleString();
+        el('stFace').textContent = cFace.toLocaleString();
+        el('stEyes').textContent = enableBlink ? `${cEL} / ${cER}` : 'Off';
+        el('stSize').textContent = `${Math.round(jsonLen / 1024)} KB`;
+        previewMeta.textContent = `${loadedName} (${origW}×${origH}) → ${cols}×${rows} ASCII (${cells.length.toLocaleString()} cells)`;
+        btnDownload.disabled = false;
+      }
+
+      const round5 = (n) => Math.round(n * 100000) / 100000;
+
+      // =========================================================================
+      // EDITOR CANVAS RENDERING + DRAG HANDLES
+      // =========================================================================
+      function fitEditorCanvas() {
+        const rect = editorStage.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        editorCanvas.width = Math.max(1, Math.round(rect.width * dpr));
+        editorCanvas.height = Math.max(1, Math.round(rect.height * dpr));
+        editorCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { w: rect.width, h: rect.height };
+      }
+
+      function drawEditor() {
+        const { w: cw, h: ch } = fitEditorCanvas();
+        editorCtx.clearRect(0, 0, cw, ch);
+        if (!loadedImg) return;
+
+        const pad = 10;
+        const scale = Math.min((cw - pad * 2) / loadedImg.naturalWidth, (ch - pad * 2) / loadedImg.naturalHeight);
+        const iw = loadedImg.naturalWidth * scale;
+        const ih = loadedImg.naturalHeight * scale;
+        const ix = (cw - iw) * 0.5;
+        const iy = (ch - ih) * 0.5;
+        edView = { x: ix, y: iy, w: iw, h: ih };
+
+        editorCtx.drawImage(loadedImg, ix, iy, iw, ih);
+
+        // Optional translucent region mask overlay
+        if (showMask && lastRegionGrid) {
+          const cellW = iw / lastGridCols;
+          const cellH = ih / lastGridRows;
+          for (let r = 0; r < lastGridRows; r++) {
+            for (let c = 0; c < lastGridCols; c++) {
+              const reg = lastRegionGrid[r * lastGridCols + c];
+              if (!reg) continue;
+              editorCtx.fillStyle =
+                reg === R_HAIR ? 'rgba(96, 165, 250, 0.28)' :
+                reg === R_FACE ? 'rgba(74, 222, 128, 0.24)' :
+                (reg === R_EYE_L || reg === R_EYE_R) ? 'rgba(255, 92, 114, 0.52)' :
+                'rgba(251, 146, 60, 0.14)';
+              editorCtx.fillRect(ix + c * cellW, iy + r * cellH, cellW + 0.4, cellH + 0.4);
+            }
+          }
+        }
+
+        // Draw overlays
+        const toX = (nx) => ix + nx * iw;
+        const toY = (ny) => iy + ny * ih;
+
+        // 1) Face oval
+        editorCtx.save();
+        editorCtx.strokeStyle = '#4ade80';
+        editorCtx.lineWidth = 1.6;
+        editorCtx.beginPath();
+        editorCtx.ellipse(toX(lm.face.cx), toY(lm.face.cy), lm.face.rx * iw, lm.face.ry * ih, 0, 0, Math.PI * 2);
+        editorCtx.stroke();
+
+        // 2) Hairline dashed curve
+        if (optHairStyle.value !== 'off') {
+          editorCtx.strokeStyle = '#60a5fa';
+          editorCtx.lineWidth = 1.8;
+          editorCtx.setLineDash([5, 4]);
+          editorCtx.beginPath();
+          const steps = 28;
+          const x0 = lm.face.cx - lm.face.rx * 1.15;
+          const x1 = lm.face.cx + lm.face.rx * 1.15;
+          for (let s = 0; s <= steps; s++) {
+            const nx = x0 + (x1 - x0) * (s / steps);
+            const ny = getHairlineY(nx);
+            if (s === 0) editorCtx.moveTo(toX(nx), toY(ny));
+            else editorCtx.lineTo(toX(nx), toY(ny));
+          }
+          editorCtx.stroke();
+          editorCtx.setLineDash([]);
+          drawHandle(toX(lm.face.cx), toY(lm.hairlineY), '#60a5fa', 5.5);
+        }
+
+        // Face resize handles (right + bottom)
+        drawHandle(toX(lm.face.cx + lm.face.rx), toY(lm.face.cy), '#4ade80', 5);
+        drawHandle(toX(lm.face.cx), toY(lm.face.cy + lm.face.ry), '#4ade80', 5);
+
+        // 3) Eye ovals
+        if (optEnableBlink.checked) {
+          drawEyeOverlay(lm.eyeL, '#ff5c72');
+          drawEyeOverlay(lm.eyeR, '#38bdf8');
+        }
+        editorCtx.restore();
+      }
+
+      function drawEyeOverlay(eye, color) {
+        const x = edView.x + eye.cx * edView.w;
+        const y = edView.y + eye.cy * edView.h;
+        const rx = eye.rx * edView.w;
+        const ry = eye.ry * edView.h;
+        editorCtx.strokeStyle = color;
+        editorCtx.lineWidth = 1.8;
+        editorCtx.beginPath();
+        editorCtx.ellipse(x, y, Math.max(3, rx), Math.max(2, ry), 0, 0, Math.PI * 2);
+        editorCtx.stroke();
+        drawHandle(x + Math.max(3, rx), y, color, 4);
+        drawHandle(x, y + Math.max(2, ry), color, 4);
+      }
+
+      function drawHandle(x, y, color, r) {
+        editorCtx.fillStyle = color;
+        editorCtx.beginPath();
+        editorCtx.arc(x, y, r, 0, Math.PI * 2);
+        editorCtx.fill();
+        editorCtx.strokeStyle = '#000';
+        editorCtx.lineWidth = 1.2;
+        editorCtx.stroke();
+      }
+
+      // Interactive dragging
+      let drag = null;
+
+      function pointerToNorm(e) {
+        const rect = editorCanvas.getBoundingClientRect();
+        const px = e.clientX - rect.left;
+        const py = e.clientY - rect.top;
+        return {
+          px,
+          py,
+          nx: clamp((px - edView.x) / Math.max(1, edView.w), 0, 1),
+          ny: clamp((py - edView.y) / Math.max(1, edView.h), 0, 1),
+        };
+      }
+
+      function hitTest(px, py) {
+        const toX = (nx) => edView.x + nx * edView.w;
+        const toY = (ny) => edView.y + ny * edView.h;
+        const near = (x, y, r = 11) => Math.hypot(px - x, py - y) <= r;
+
+        // Hairline handle first
+        if (optHairStyle.value !== 'off' && near(toX(lm.face.cx), toY(lm.hairlineY), 12)) {
+          return { kind: 'hairline', cursor: 'ns-resize' };
+        }
+        // Eye resize handles
+        if (optEnableBlink.checked) {
+          for (const key of ['eyeL', 'eyeR']) {
+            const eye = lm[key];
+            const ex = toX(eye.cx), ey = toY(eye.cy);
+            const rx = Math.max(3, eye.rx * edView.w), ry = Math.max(2, eye.ry * edView.h);
+            if (near(ex + rx, ey, 9)) return { kind: key + '_rx', cursor: 'ew-resize' };
+            if (near(ex, ey + ry, 9)) return { kind: key + '_ry', cursor: 'ns-resize' };
+          }
+          // Eye move interiors
+          for (const key of ['eyeL', 'eyeR']) {
+            const eye = lm[key];
+            const ex = toX(eye.cx), ey = toY(eye.cy);
+            const rx = Math.max(10, eye.rx * edView.w + 4), ry = Math.max(8, eye.ry * edView.h + 4);
+            if (((px - ex) / rx) ** 2 + ((py - ey) / ry) ** 2 <= 1.0) {
+              return { kind: key + '_move', cursor: 'grabbing' };
+            }
+          }
+        }
+        // Face resize handles
+        if (near(toX(lm.face.cx + lm.face.rx), toY(lm.face.cy), 11)) return { kind: 'face_rx', cursor: 'ew-resize' };
+        if (near(toX(lm.face.cx), toY(lm.face.cy + lm.face.ry), 11)) return { kind: 'face_ry', cursor: 'ns-resize' };
+        // Face move interior
+        const fx = toX(lm.face.cx), fy = toY(lm.face.cy);
+        const frx = Math.max(12, lm.face.rx * edView.w), fry = Math.max(12, lm.face.ry * edView.h);
+        if (((px - fx) / frx) ** 2 + ((py - fy) / fry) ** 2 <= 1.0) {
+          return { kind: 'face_move', cursor: 'grabbing' };
+        }
+        return null;
+      }
+
+      editorCanvas.addEventListener('pointerdown', (e) => {
+        if (!loadedImg) return;
+        const p = pointerToNorm(e);
+        const hit = hitTest(p.px, p.py);
+        if (!hit) return;
+        editorCanvas.setPointerCapture(e.pointerId);
+        drag = {
+          kind: hit.kind,
+          startNX: p.nx,
+          startNY: p.ny,
+          orig: JSON.parse(JSON.stringify(lm)),
+        };
+        editorCanvas.style.cursor = hit.cursor;
+      });
+
+      editorCanvas.addEventListener('pointermove', (e) => {
+        if (!loadedImg) return;
+        const p = pointerToNorm(e);
+        if (!drag) {
+          const hit = hitTest(p.px, p.py);
+          editorCanvas.style.cursor = hit ? (hit.cursor === 'grabbing' ? 'grab' : hit.cursor) : 'default';
+          return;
+        }
+        const dx = p.nx - drag.startNX;
+        const dy = p.ny - drag.startNY;
+        const o = drag.orig;
+
+        if (drag.kind === 'hairline') {
+          lm.hairlineY = clamp(o.hairlineY + dy, 0.01, lm.face.cy - 0.03);
+        } else if (drag.kind === 'face_move') {
+          lm.face.cx = clamp(o.face.cx + dx, 0.05, 0.95);
+          lm.face.cy = clamp(o.face.cy + dy, 0.05, 0.95);
+          lm.hairlineY = clamp(o.hairlineY + dy, 0.01, lm.face.cy - 0.03);
+          lm.eyeL.cx = clamp(o.eyeL.cx + dx, 0.02, 0.98);
+          lm.eyeL.cy = clamp(o.eyeL.cy + dy, 0.02, 0.98);
+          lm.eyeR.cx = clamp(o.eyeR.cx + dx, 0.02, 0.98);
+          lm.eyeR.cy = clamp(o.eyeR.cy + dy, 0.02, 0.98);
+        } else if (drag.kind === 'face_rx') {
+          lm.face.rx = clamp(p.nx - o.face.cx, 0.035, 0.35);
+        } else if (drag.kind === 'face_ry') {
+          lm.face.ry = clamp(p.ny - o.face.cy, 0.045, 0.40);
+        } else if (drag.kind === 'eyeL_move') {
+          lm.eyeL.cx = clamp(o.eyeL.cx + dx, 0.02, 0.98);
+          lm.eyeL.cy = clamp(o.eyeL.cy + dy, 0.02, 0.98);
+        } else if (drag.kind === 'eyeR_move') {
+          lm.eyeR.cx = clamp(o.eyeR.cx + dx, 0.02, 0.98);
+          lm.eyeR.cy = clamp(o.eyeR.cy + dy, 0.02, 0.98);
+        } else if (drag.kind === 'eyeL_rx') {
+          lm.eyeL.rx = clamp(p.nx - o.eyeL.cx, 0.006, 0.08);
+        } else if (drag.kind === 'eyeL_ry') {
+          lm.eyeL.ry = clamp(p.ny - o.eyeL.cy, 0.005, 0.06);
+        } else if (drag.kind === 'eyeR_rx') {
+          lm.eyeR.rx = clamp(p.nx - o.eyeR.cx, 0.006, 0.08);
+        } else if (drag.kind === 'eyeR_ry') {
+          lm.eyeR.ry = clamp(p.ny - o.eyeR.cy, 0.005, 0.06);
+        }
+        scheduleRebuild();
+      });
+
+      const endDrag = () => {
+        drag = null;
+        editorCanvas.style.cursor = 'default';
+      };
+      editorCanvas.addEventListener('pointerup', endDrag);
+      editorCanvas.addEventListener('pointercancel', endDrag);
+
+      // =========================================================================
+      // LIVE ASCII PREVIEW RENDERER (Matches wallpaper.js framing, motion & blink!)
+      // =========================================================================
+      function updatePreviewEye(dt, elapsed, eyeMidX, eyeMidY, scale, offX, offY) {
+        if (testBlink) {
+          pEye.blink = 1.0;
+        } else if (!animatePreview) {
+          pEye.blink = 0.0;
+        } else if (elapsed > 4.6) {
+          if (pEye.state === 'idle') {
+            pEye.nextIn -= dt;
+            if (pEye.nextIn <= 0) { pEye.state = 'closing'; pEye.timer = 0; }
+          } else if (pEye.state === 'closing') {
+            pEye.timer += dt;
+            const p = clamp(pEye.timer / 0.078, 0, 1);
+            pEye.blink = p * p * (2.2 - 1.2 * p);
+            if (p >= 1) { pEye.blink = 1; pEye.state = 'hold'; pEye.timer = 0; }
+          } else if (pEye.state === 'hold') {
+            pEye.timer += dt;
+            pEye.blink = 1;
+            if (pEye.timer >= 0.036) { pEye.state = 'opening'; pEye.timer = 0; }
+          } else if (pEye.state === 'opening') {
+            pEye.timer += dt;
+            const p = clamp(pEye.timer / 0.145, 0, 1);
+            const inv = 1 - p;
+            pEye.blink = inv * inv * inv;
+            if (p >= 1) { pEye.blink = 0; pEye.state = 'idle'; pEye.nextIn = 2.6 + Math.random() * 3.0; }
+          }
+        } else {
+          pEye.blink = 0;
+        }
+
+        let targetGX = 0, targetGY = 0;
+        if (animatePreview && pCursor.active && elapsed > 4.2) {
+          const px = (pCursor.sx - offX) / Math.max(0.01, scale);
+          const py = (pCursor.sy - offY) / Math.max(0.01, scale);
+          targetGX = Math.atan((px - eyeMidX) / 155) * (2 / Math.PI) * 0.27;
+          targetGY = Math.atan((py - eyeMidY) / 135) * (2 / Math.PI) * 0.17;
+        }
+        const rate = 1 - Math.exp(-dt * 6.0);
+        pEye.gazeX += (targetGX - pEye.gazeX) * rate;
+        pEye.gazeY += (targetGY - pEye.gazeY) * rate;
+      }
+
+      function drawPreview(now = performance.now()) {
+        const dt = clamp((now - animLastTime) * 0.001, 0.001, 0.05);
+        animLastTime = now;
+
+        const rect = previewCanvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const vw = Math.max(1, rect.width);
+        const vh = Math.max(1, rect.height);
+        const targetW = Math.round(vw * dpr);
+        const targetH = Math.round(vh * dpr);
+        if (previewCanvas.width !== targetW || previewCanvas.height !== targetH) {
+          previewCanvas.width = targetW;
+          previewCanvas.height = targetH;
+          glowCanvas.width = Math.max(1, Math.round(vw * 0.28));
+          glowCanvas.height = Math.max(1, Math.round(vh * 0.28));
+        }
+        previewCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        previewCtx.fillStyle = '#000000';
+        previewCtx.fillRect(0, 0, vw, vh);
+
+        if (!lastData || !pCellsMeta) {
+          animPhaseEl.textContent = '';
+          return;
+        }
+
+        const elapsed = animatePreview
+          ? animElapsedOffset + (now - animStartTime) * 0.001
+          : 6.0;
+
+        const { cols, rows, srcW, srcH, bounds, faceCenter, eyes, cells } = lastData;
+        const { sA, sB, sC, spT, lkT, fY, fX } = pCellsMeta;
+        const cellW = srcW / cols;
+        const cellH = srcH / rows;
+        const contentW = Math.max(1, (bounds.maxX - bounds.minX) * srcW);
+        const visibleHeightFrac = 1 - Math.max(0, bounds.minY - 0.04);
+
+        const baseScale = Math.min(
+          Math.max(vh / srcH, vh / (srcH * visibleHeightFrac)),
+          (vw * 0.96) / contentW
+        );
+        const baseOX = vw - srcW * baseScale;
+        const baseOY = vh - srcH * baseScale;
+
+        let scale = baseScale;
+        let offX = baseOX;
+        let offY = baseOY;
+
+        const fx = faceCenter[0] * srcW;
+        const fy = faceCenter[1] * srcH;
+
+        if (previewMode === 'zoom') {
+          scale = baseScale * 1.3;
+          offX = vw * 0.50 - fx * scale;
+          offY = vh * 0.48 - fy * scale;
+        } else if (animatePreview && elapsed > 7.0) {
+          // Cinematic zoom phase identical to wallpaper.js
+          const zp = smootherstep(7.0, 10.4, elapsed);
+          const post = smoothstep(10.4, 12.9, elapsed);
+          const breathZ = post * Math.sin((elapsed - 10.4) * 0.34) * 0.022;
+          const bpx = post * Math.sin((elapsed - 10.4) * 0.23) * 4.5;
+          const bpy = post * Math.cos((elapsed - 10.4) * 0.29) * 3.0;
+          const curScale = (baseScale + (baseScale * 1.3 - baseScale) * zp) * (1 + breathZ);
+          const closeOX = vw * 0.50 - (fx + bpx) * curScale;
+          const closeOY = vh * 0.48 - (fy + bpy) * curScale;
+          scale = curScale;
+          offX = baseOX + (closeOX - baseOX) * zp;
+          offY = baseOY + (closeOY - baseOY) * zp;
+        }
+
+        // Phase label
+        if (!animatePreview) {
+          animPhaseEl.textContent = testBlink ? 'Static · Blink Test' : 'Static Preview';
+        } else if (elapsed < 5.0) {
+          animPhaseEl.textContent = `Materializing ${elapsed.toFixed(1)}s`;
+        } else if (elapsed < 7.0) {
+          animPhaseEl.textContent = 'Full Reveal · Live';
+        } else if (elapsed < 10.4) {
+          animPhaseEl.textContent = 'Face Zoom · Live';
+        } else {
+          animPhaseEl.textContent = 'Live Loop · Hover to interact';
+        }
+
+        const eyeMidX = (eyes.left.cx + eyes.right.cx) * 0.5 * srcW;
+        const eyeMidY = (eyes.left.cy + eyes.right.cy) * 0.5 * srcH;
+        updatePreviewEye(dt, elapsed, eyeMidX, eyeMidY, scale, offX, offY);
+
+        const gust = 0.72 + 0.28 * Math.sin(elapsed * 0.41) + 0.18 * Math.sin(elapsed * 0.73 + 1.4) + 0.12 * Math.cos(elapsed * 0.19 - 0.8);
+        const crossDraft = Math.sin(elapsed * 0.33 + 0.6) * 0.55 + Math.cos(elapsed * 0.58) * 0.3;
+        const hairFlow = animatePreview ? smoothstep(0.6, 5.4, elapsed) : 0;
+        const liveRamp = animatePreview ? smoothstep(3.8, 6.2, elapsed) : 0;
+        const breathPhase = elapsed * 1.15;
+        const bodyBreathY = Math.sin(breathPhase) * 0.72 * liveRamp;
+        const faceBreathY = Math.sin(breathPhase - 0.55) * 0.28 * liveRamp;
+        const faceBreathX = Math.sin(elapsed * 0.42) * 0.16 * liveRamp;
+        const shimmerPulse = 0.5 + 0.5 * Math.sin(elapsed * 2.15) * Math.cos(elapsed * 0.87 + 0.5);
+
+        const curPX = (pCursor.sx - offX) / Math.max(0.01, scale);
+        const curPY = (pCursor.sy - offY) / Math.max(0.01, scale);
+        const curR = 96;
+        const curR2 = curR * curR;
+
+        const fontSize = Math.max(4.2, cellH * scale * 1.15);
+        previewCtx.font = `500 ${fontSize.toFixed(2)}px "SF Mono", "Menlo", "Consolas", "Courier New", monospace`;
+        previewCtx.textAlign = 'center';
+        previewCtx.textBaseline = 'middle';
+
+        const lists = Array.from({ length: BUCKETS }, () => []);
+        const glowList = [];
+        const b = pEye.blink;
+
+        for (let i = 0; i < cells.length; i++) {
+          const c = cells[i];
+          const tSpawn = spT[i];
+          if (animatePreview && elapsed < tSpawn) continue;
+
+          const reg = c[4];
+          let px = (c[0] + 0.5) * cellW;
+          let py = (c[1] + 0.5) * cellH;
+          let charIdx = c[2];
+          let lum = c[3];
+          let extraGlow = 0;
+          const tLock = lkT[i];
+
+          // Phase 1 falling rain materialization
+          if (animatePreview && elapsed < tLock) {
+            const p = clamp((elapsed - tSpawn) / (tLock - tSpawn), 0, 1);
+            const inv = 1 - p;
+            const ease = inv * inv * inv;
+            py += fY[i] * ease;
+            px += fX[i] * ease + Math.sin(p * Math.PI * 2 + sA[i] * 6.28) * 5.0 * inv;
+            const matA = smoothstep(0.0, 0.22, p) * (0.45 + 0.55 * p);
+            if (p < 0.82) {
+              const gStep = Math.floor(elapsed * 14 + sB[i] * 10) % FALL_GLYPHS.length;
+              charIdx = Math.min(RAMP.length - 1, Math.max(1, Math.round(1 + (gStep / FALL_GLYPHS.length) * Math.max(2, charIdx))));
+            }
+            lum = Math.max(lum, 150) * matA;
+          } else if (animatePreview) {
+            const sinceLock = elapsed - tLock;
+            if (sinceLock < 0.42) {
+              const g = 1 - sinceLock / 0.42;
+              lum = Math.min(255, lum + g * g * 65);
+              extraGlow += g * g * 0.45;
+            }
+          }
+
+          // Region animation layers
+          if (reg === R_HAIR && hairFlow > 0) {
+            const hw = (c[5] / 100) * hairFlow;
+            const hz = c[7];
+            const sp = c[6] * 0.78 + sA[i] * 0.35;
+            let waveX = 0, waveY = 0, crest = 0;
+            if (hz === 0) {
+              const w1 = Math.sin(py * 0.022 - elapsed * 1.45 + sp);
+              waveX = w1 * 3.6 * hw * gust;
+              waveY = Math.cos(py * 0.022 - elapsed * 1.45 + sp) * 1.2 * hw;
+              crest = w1;
+            } else if (hz === 1) {
+              const w1 = Math.sin(py * 0.0175 - elapsed * 1.85 + sp);
+              const w2 = Math.sin(py * 0.036 - elapsed * 2.95 + sp * 1.65);
+              waveX = (w1 * 9.8 + w2 * 3.6 + crossDraft * 3.2) * hw * gust;
+              waveY = Math.cos(py * 0.0175 - elapsed * 1.85 + sp) * 2.5 * hw;
+              crest = 0.65 * w1 + 0.35 * w2;
+            } else {
+              const w1 = Math.sin(py * 0.0195 - elapsed * 1.62 + sp + 1.9);
+              const w2 = Math.sin(py * 0.039 - elapsed * 2.68 + sp * 1.4);
+              waveX = (w1 * 7.2 + w2 * 2.9 + crossDraft * 2.4) * hw * gust;
+              waveY = Math.cos(py * 0.0195 - elapsed * 1.62 + sp + 1.9) * 2.1 * hw;
+              crest = 0.65 * w1 + 0.35 * w2;
+            }
+            px += waveX; py += waveY;
+            if (elapsed >= tLock && charIdx > 0) {
+              lum = clamp(lum + crest * 22 * hw, 28, 255);
+              charIdx = clamp(charIdx + Math.round(crest * 1.4 * hw), 1, RAMP.length - 1);
+            }
+          } else if (reg === R_EYE_L || reg === R_EYE_R) {
+            px += faceBreathX; py += faceBreathY;
+            if (!animatePreview || elapsed >= tLock) {
+              const u = c[8] / 100;
+              const v = c[9] / 100;
+              const lidTop = -1.06 + b * 1.76;
+              const lidBot = 1.06 - b * 0.18;
+              const dome = Math.cos(u * 1.25) * 34 + Math.sin((v + 0.55) * 1.25) * 24;
+              const crease = smoothstep(-0.35, -1.0, v) * 36;
+              const lidLum = clamp(154 + dome - crease + (sA[i] - 0.5) * 14, 68, 212);
+
+              if (v < lidTop - 0.19) {
+                lum = lidLum;
+                charIdx = lumToRampIdx(lum);
+              } else if (b > 0.05 && v <= lidTop + 0.18) {
+                const ed = Math.abs(v - lidTop) / 0.185;
+                lum = 8 + ed * ed * 42;
+                charIdx = lum < 18 ? 0 : lumToRampIdx(lum);
+              } else if (b > 0.18 && v > lidBot) {
+                lum = clamp(lidLum * 0.9, 58, 185);
+                charIdx = lumToRampIdx(lum);
+              } else {
+                const restU = -0.05, restV = -0.04, rU = 0.42, rV = 0.66;
+                const mRest = 1 - smoothstep(0.55, 1.15, Math.hypot((u - restU) / rU, (v - restV) / rV));
+                const mNew = 1 - smoothstep(0.55, 1.15, Math.hypot((u - (restU + pEye.gazeX)) / rU, (v - (restV + pEye.gazeY)) / rV));
+                const dIris = mNew - mRest;
+                lum -= dIris * 128;
+                if (dIris < -0.08) lum = Math.max(lum, 138 + (-dIris) * 58);
+                const cAmt = (1 - smoothstep(0, 1, Math.hypot((u - (restU + pEye.gazeX + 0.18)) / 0.25, (v - (restV + pEye.gazeY - 0.22)) / 0.36))) * (1 - b);
+                lum = clamp(lum + cAmt * (64 + 28 * shimmerPulse), 0, 255);
+                extraGlow += cAmt * 0.72;
+                charIdx = lum < 18 ? 0 : lumToRampIdx(lum);
+              }
+            }
+          } else if (reg === R_FACE) {
+            px += faceBreathX; py += faceBreathY;
+          } else if (reg === R_BODY) {
+            py += bodyBreathY;
+          }
+
+          // Subtle shimmer on highlights
+          if (animatePreview && elapsed >= tLock && charIdx > 0 && reg !== R_EYE_L && reg !== R_EYE_R) {
+            const flick = Math.sin(elapsed * (1.8 + sA[i] * 2.9) + sB[i] * 62.8);
+            lum = clamp(lum + flick * 10 * (lum > 155 ? 1.0 : 0.42), 22, 255);
+            if (sC[i] > 0.86 && lum > 135 && flick > 0.82) {
+              charIdx = clamp(charIdx + (sA[i] > 0.5 ? 1 : -1), 1, RAMP.length - 1);
+            }
+          }
+
+          // Simple live cursor parting when hovering preview canvas
+          if (animatePreview && pCursor.active && elapsed >= tLock) {
+            const dx = px - curPX;
+            const dy = py - curPY;
+            const d2 = dx * dx + dy * dy;
+            if (d2 < curR2 && d2 > 0.01) {
+              const dist = Math.sqrt(d2);
+              const f = 1 - dist / curR;
+              const sf = f * f * (3 - 2 * f);
+              const resp = reg === R_HAIR ? 14 : reg === R_FACE ? 4 : 9;
+              px += (dx / dist) * sf * resp;
+              py += (dy / dist) * sf * resp;
+              lum = clamp(lum + sf * 32, 0, 255);
+              extraGlow += sf * 0.3;
+            }
+          }
+
+          if (charIdx <= 0 || lum < 16) continue;
+          const sx = offX + px * scale;
+          const sy = offY + py * scale;
+          if (sx < -20 || sx > vw + 20 || sy < -20 || sy > vh + 20) continue;
+
+          const bIdx = clamp(Math.floor(((lum - 16) / 239) * (BUCKETS - 1)), 0, BUCKETS - 1);
+          lists[bIdx].push(charIdx, sx, sy);
+
+          if (lum > 214 || extraGlow > 0.24) {
+            glowList.push(charIdx, sx, sy);
+          }
+        }
+
+        for (let bIdx = 0; bIdx < BUCKETS; bIdx++) {
+          const arr = lists[bIdx];
+          if (arr.length === 0) continue;
+          previewCtx.fillStyle = PALETTE[bIdx];
+          for (let j = 0; j < arr.length; j += 3) {
+            previewCtx.fillText(RAMP[arr[j]], arr[j + 1], arr[j + 2]);
+          }
+        }
+
+        // Subtle silver bloom matching wallpaper.js
+        if (glowList.length > 0 && glowCanvas.width > 0) {
+          const gw = glowCanvas.width, gh = glowCanvas.height;
+          const gsx = gw / vw, gsy = gh / vh;
+          glowCtx.clearRect(0, 0, gw, gh);
+          glowCtx.font = `600 ${Math.max(2.5, fontSize * gsy * 1.18).toFixed(2)}px "SF Mono", "Menlo", "Consolas", monospace`;
+          glowCtx.textAlign = 'center';
+          glowCtx.textBaseline = 'middle';
+          glowCtx.fillStyle = 'rgba(236, 244, 255, 0.85)';
+          for (let j = 0; j < glowList.length; j += 3) {
+            glowCtx.fillText(RAMP[glowList[j]], glowList[j + 1] * gsx, glowList[j + 2] * gsy);
+          }
+          previewCtx.save();
+          previewCtx.globalCompositeOperation = 'lighter';
+          previewCtx.globalAlpha = 0.14;
+          if ('filter' in previewCtx) previewCtx.filter = 'blur(2.5px)';
+          previewCtx.drawImage(glowCanvas, 0, 0, vw, vh);
+          previewCtx.restore();
+        }
+      }
+
+      function animLoop(now) {
+        if (animatePreview && lastData) {
+          drawPreview(now);
+        }
+        animRafId = animatePreview ? requestAnimationFrame(animLoop) : null;
+      }
+
+      function ensureAnimLoop() {
+        if (animatePreview && !animRafId) {
+          animLastTime = performance.now();
+          animRafId = requestAnimationFrame(animLoop);
+        }
+      }
+
+      previewCanvas.addEventListener('pointermove', (e) => {
+        const r = previewCanvas.getBoundingClientRect();
+        pCursor.sx = e.clientX - r.left;
+        pCursor.sy = e.clientY - r.top;
+        pCursor.active = true;
+      }, { passive: true });
+      previewCanvas.addEventListener('pointerleave', () => { pCursor.active = false; }, { passive: true });
+
+      // =========================================================================
+      // IMAGE LOADING
+      // =========================================================================
+      function onImageReady(img, name) {
+        loadedImg = img;
+        loadedName = name;
+        imgHasAlpha = detectTransparency(img);
+        dropOverlay.classList.add('hidden');
+        btnAutoPlace.disabled = false;
+        statusText.textContent = `${name} · ${img.naturalWidth}×${img.naturalHeight} · ${imgHasAlpha ? 'Transparent PNG detected' : 'Opaque image'}`;
+
+        // Set sensible default BG threshold for image type
+        if (!imgHasAlpha && optBgMode.value === 'auto') {
+          optBgThresh.value = 28;
+        } else {
+          optBgThresh.value = 48;
+        }
+        updateControlLabels();
+        autoPlaceLandmarks();
+        animStartTime = performance.now();
+        animElapsedOffset = 5.5; // show live animated portrait immediately; Replay Intro plays from 0s
+        scheduleRebuild();
+        ensureAnimLoop();
+        showToast('Image loaded — drag ovals to fine-tune eyes & face');
+      }
+
+      function loadFile(file) {
+        if (!file || !file.type.startsWith('image/')) {
+          showToast('Please select a valid image file (PNG, JPG, WebP)');
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => onImageReady(img, file.name);
+          img.onerror = () => showToast('Could not decode image file');
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      function tryLoadSourcePng() {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          // Verify pixel access isn't tainted on file://
+          try {
+            sampleCanvas.width = 2;
+            sampleCanvas.height = 2;
+            sampleCtx.drawImage(img, 0, 0, 2, 2);
+            sampleCtx.getImageData(0, 0, 1, 1);
+            onImageReady(img, 'source.png');
+          } catch {
+            showToast('Browser blocks reading source.png on file:// — click Choose Image or drag it in');
+          }
+        };
+        img.onerror = () => showToast('Could not load ./source.png — use Choose Image or drag it in');
+        img.src = 'source.png?v=' + Date.now();
+      }
+
+      // Wire file inputs & drag/drop
+      btnUpload.addEventListener('click', () => fileInput.click());
+      btnOverlayUp.addEventListener('click', () => fileInput.click());
+      btnLoadSource.addEventListener('click', tryLoadSourcePng);
+      fileInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) loadFile(e.target.files[0]);
+        fileInput.value = '';
+      });
+
+      ['dragenter', 'dragover'].forEach((ev) => {
+        editorStage.addEventListener(ev, (e) => {
+          e.preventDefault();
+          dropOverlay.classList.add('drag-over');
+          dropOverlay.classList.remove('hidden');
+        });
+      });
+      ['dragleave', 'drop'].forEach((ev) => {
+        editorStage.addEventListener(ev, (e) => {
+          e.preventDefault();
+          dropOverlay.classList.remove('drag-over');
+          if (ev === 'drop' && e.dataTransfer.files && e.dataTransfer.files[0]) {
+            loadFile(e.dataTransfer.files[0]);
+          } else if (loadedImg) {
+            dropOverlay.classList.add('hidden');
+          }
+        });
+      });
+
+      // Buttons
+      btnAutoPlace.addEventListener('click', () => {
+        autoPlaceLandmarks();
+        scheduleRebuild();
+        showToast('Landmarks auto-placed');
+      });
+
+      btnToggleMask.addEventListener('click', () => {
+        showMask = !showMask;
+        btnToggleMask.classList.toggle('btn-active', showMask);
+        drawEditor();
+      });
+
+      btnToggleAnim.addEventListener('click', () => {
+        animatePreview = !animatePreview;
+        btnToggleAnim.classList.toggle('btn-active', animatePreview);
+        if (animatePreview) {
+          animStartTime = performance.now();
+          animElapsedOffset = 5.5;
+          ensureAnimLoop();
+        } else {
+          drawPreview();
+        }
+      });
+
+      btnReplay.addEventListener('click', () => {
+        if (!lastData) return;
+        animatePreview = true;
+        btnToggleAnim.classList.add('btn-active');
+        previewMode = 'full';
+        btnModeFull.classList.add('btn-active');
+        btnModeZoom.classList.remove('btn-active');
+        animStartTime = performance.now();
+        animElapsedOffset = 0.0;
+        pEye.blink = 0; pEye.state = 'idle'; pEye.nextIn = 6.2;
+        ensureAnimLoop();
+      });
+
+      btnModeFull.addEventListener('click', () => {
+        previewMode = 'full';
+        btnModeFull.classList.add('btn-active');
+        btnModeZoom.classList.remove('btn-active');
+        drawPreview();
+      });
+
+      btnModeZoom.addEventListener('click', () => {
+        previewMode = 'zoom';
+        btnModeZoom.classList.add('btn-active');
+        btnModeFull.classList.remove('btn-active');
+        drawPreview();
+      });
+
+      btnToggleBlink.addEventListener('click', () => {
+        testBlink = !testBlink;
+        btnToggleBlink.classList.toggle('btn-active', testBlink);
+        drawPreview();
+      });
+
+      btnReset.addEventListener('click', () => {
+        optCols.value = 320;
+        optBgMode.value = 'auto';
+        optBgThresh.value = imgHasAlpha ? 48 : 28;
+        optBright.value = 0;
+        optContrast.value = 1.00;
+        optSharp.value = 1.10;
+        optHairLift.value = 1.00;
+        optEnableBlink.checked = true;
+        optHairStyle.value = 'short';
+        updateControlLabels();
+        scheduleRebuild();
+      });
+
+      // Download portrait-data.js
+      btnDownload.addEventListener('click', () => {
+        if (!lastData) return;
+        const js = '// Auto-generated by generator.html from ' + loadedName + '\n' +
+          'window.PORTRAIT_DATA = ' + JSON.stringify(lastData) + ';';
+        const blob = new Blob([js], { type: 'application/javascript;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'portrait-data.js';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('Downloaded portrait-data.js — replace the file in your folder & refresh index.html');
+      });
+
+      // Slider/control listeners
+      [optCols, optBgMode, optBgThresh, optBright, optContrast, optSharp, optHairLift, optEnableBlink, optHairStyle].forEach((ctrl) => {
+        ctrl.addEventListener('input', () => {
+          updateControlLabels();
+          scheduleRebuild();
+        });
+        ctrl.addEventListener('change', () => {
+          updateControlLabels();
+          scheduleRebuild();
+        });
+      });
+
+      window.addEventListener('resize', () => {
+        drawEditor();
+        drawPreview();
+      });
+
+      updateControlLabels();
+
+      // Auto-load source.png automatically when opened over http(s) (e.g. Live Server)
+      if (location.protocol === 'http:' || location.protocol === 'https:') {
+        tryLoadSourcePng();
+      }
+    })();
+  </script>
+</body>
+</html>
